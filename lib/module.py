@@ -1,7 +1,9 @@
 import importlib
 import inspect
 import pkgutil
-from model.mcp_tool import MCPTool
+
+from agents import weather_agent
+from model.function_module import FunctionModule
 from loguru import logger
 
 
@@ -39,10 +41,72 @@ def __get_module_list(module_path: str, check_tag: str| None=None, verbose: int 
             logger.info(f'agents : {module.__name__}, {module}')
         if check_tag:
             if hasattr(module, "__module_name__"):
-                module_lists.append(module.__module_name__)
+                module_lists.append(module)
         else:
             module_lists.append(module)
     return module_lists
+
+
+def __get_function_by_mod(module, wanted_list: list|None=None, verbose: int = 0) -> dict:
+    function_list = {}
+    functions = __get_function(module=module)
+    for func in functions:
+        if verbose > 0:
+            logger.info(f'{func}')
+        if wanted_list and func in wanted_list:
+            function_list[func] = FunctionModule(module=module.__name__,
+                                                 name=func,
+                                                 function=functions[func])
+        elif not wanted_list:
+            function_list[func] = FunctionModule(module=module.__name__,
+                                                 name=func,
+                                                 function=functions[func])
+    if verbose > 0:
+        logger.info(f'function_list : {function_list}')
+    return function_list
+
+def __get_functions(module_lists: list, wanted_list: list|None=None, verbose: int = 0) -> dict:
+    function_list = {}
+    for module in module_lists:
+        functions = __get_function(module)
+        if verbose > 0:
+            logger.info(f'module : {module}. functions : {functions}')
+        for func in functions:
+            if verbose > 0:
+                logger.info(f'{func} : {functions[func]}')
+            if wanted_list and func in wanted_list:
+                function_list[func] = FunctionModule(module=module.__name__,
+                                                     name=func,
+                                                     function=functions[func])
+            elif not wanted_list:
+                function_list[func] = FunctionModule(module=module.__name__,
+                                                     name=func,
+                                                     function=functions[func])
+    if verbose > 0:
+        logger.info(f'function_list : {function_list}')
+    return function_list
+
+
+def __get_functions_v2(module_lists: list, module_path: str, wanted_list: list|None=None, verbose: int = 0) -> dict:
+    function_list = {}
+    for module in module_lists:
+        importlib.reload(module)
+        file_path = "." + os.sep + module_path + (os.sep if module_path[-1] != os.sep else "") + module.__name__.split(".")[-1] + ".py"
+        functions = __get_function_v2(module_path=file_path, module=module, verbose=verbose)
+        for func in functions:
+            if verbose > 0:
+                logger.info(f'{func[0]} : {func[1]}')
+            if not wanted_list:
+                function_list[func[0]] = FunctionModule(module=module.__name__,
+                                                        name=func[0],
+                                                        function=func[1])
+            elif wanted_list and func[0] in wanted_list:
+                function_list[func[0]] = FunctionModule(module=module.__name__,
+                                                        name=func[0],
+                                                        function=func[1])
+    if verbose > 0:
+        logger.info(f'function_list : {function_list}')
+    return function_list
 
 
 def __get_modules_v2(module_path: str,
@@ -50,32 +114,21 @@ def __get_modules_v2(module_path: str,
                      is_function=False,
                      verbose: int = 0) -> list|dict:
     importlib.invalidate_caches()
-    module_lists = __get_module_list(module_path=module_path, check_tag=check_tag, verbose=verbose)
+    module_lists = __get_module_list(module_path=module_path,
+                                     check_tag=check_tag,
+                                     verbose=verbose)
     if verbose > 0:
         logger.info(f'module_lists : {module_lists}')
     if is_function:
-        function_list = {}
-        for module in module_lists:
-            import os
-            importlib.reload(module)
-            file_path = "." + os.sep + module_path + (os.sep if module_path[-1] != os.sep else "") + module.__name__.split(".")[-1] + ".py"
-            functions = __get_function_v2(module_path=file_path, module=module, verbose=verbose)
-            for func in functions:
-                if verbose > 0:
-                    logger.info(f'{func[0]} : {func[1]}')
-                function_list[func[0]] = MCPTool(module=module.__name__,
-                                              name=func[0],
-                                              function=func[1])
-        if verbose > 0:
-            logger.info(f'function_list : {function_list}')
-        return function_list
+        return __get_functions_v2(module_lists=module_lists,
+                                  module_path=module_path,
+                                  verbose=verbose)
     return module_lists
 
 
 def __get_modules(module_path: str,
                   check_tag: str | None = None,
                   is_function: object = False,
-                  is_not_lambda=True,
                   verbose=0) -> list|dict:
     """
     :param module_path: 모듈 파일의 경로
@@ -84,22 +137,13 @@ def __get_modules(module_path: str,
     ;return list|dict: If req is agents, will return list.
                        If req is function, will return dict.
     """
-    module_lists = __get_module_list(module_path=module_path, check_tag=check_tag, verbose=verbose)
+    module_lists = __get_module_list(module_path=module_path,
+                                     check_tag=check_tag,
+                                     verbose=verbose)
     if verbose > 0:
         logger.info(f'module_lists : {module_lists}')
     if is_function:
-        function_list = {}
-        for module in module_lists:
-            functions = __get_function(module)
-            for func in functions:
-                if verbose > 0:
-                    logger.info(f'{func} : {functions[func]}')
-                function_list[func] = MCPTool(module=module.__name__,
-                                              name=func,
-                                              function=functions[func])
-        if verbose > 0:
-            logger.info(f'function_list : {function_list}')
-        return function_list
+        return __get_functions(module_lists=module_lists, verbose=verbose)
 
     return module_lists
 
@@ -108,7 +152,6 @@ def get_tools(verbose=0) -> list|dict:
     return __get_modules(module_path="mcp_tools",
                          check_tag=None,
                          is_function=True,
-                         is_not_lambda=True,
                          verbose=verbose)
 
 
@@ -119,19 +162,30 @@ def get_tools_v2(verbose=0) -> list|dict:
                             verbose=verbose)
 
 
-def get_agents(verbose=0) -> list|dict:
-    return __get_modules(module_path="agents",
-                         check_tag=None,
-                         is_function=False,
-                         verbose=verbose)
+def get_agents(verbose=0) -> dict:
+    module_lists = __get_module_list(module_path="agents",
+                                     check_tag=None,
+                                     verbose=verbose)
+    wanted_list = ['run', 'fint']
+    agent_list = {}
+    if verbose > 0:
+        logger.info(f'module_lists : {module_lists}')
+    for module in module_lists:
+        module_name = module.__name__.split(".")[-1]
+        function_lists = __get_function_by_mod(module=module, wanted_list=wanted_list, verbose=verbose)
+        for func in function_lists:
+            logger.info(f'{module}, {func}, {function_lists[func].function}')
+            if module_name not in agent_list:
+                agent_list[module_name] = {}
+            agent_list[module_name][func] = function_lists[func].function
+    return agent_list
 
 
-def print_agent_list() -> None:
-    agents = get_agents()
+def print_agent_list(agents) -> None:
     if len(agents) > 0:
         print(f"Installed agents : {len(agents)}")
         for agent in agents:
-            print(f' - {agent.__name__}')
+            print(f' - {agent}')
     else:
         print("No agents installed")
 
@@ -139,5 +193,7 @@ def print_agent_list() -> None:
 if __name__ == "__main__":
     import os
     print(os.getcwd())
-    tools = get_tools_v2(verbose=0)
-    print(tools)
+    # tools = get_tools_v2(verbose=0)
+    # print(tools)
+    agents = get_agents(verbose=1)
+    print(agents)

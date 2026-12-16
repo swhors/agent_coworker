@@ -5,7 +5,7 @@ from crewai_tools import MCPServerAdapter
 from mcp import StdioServerParameters
 from loguru import logger
 
-from agents.not_found_prompt import NotFoundPrompt
+from lib.exceptions.not_found_prompt import NotFoundPrompt
 from lib.configs import load_configs
 from crewai import Agent, Task, Crew, LLM
 import yaml
@@ -18,7 +18,12 @@ logging.getLogger('crewai').setLevel(logging.ERROR)
 g_configs = load_configs()
 
 
-def run():
+def fint():
+    global local_interrupt
+    local_interrupt = True
+
+
+def run(verbose=0):
     import os
     __local_interrupt = False
     os.environ["CREWAI_TRACING_ENABLED"] = "false"
@@ -40,7 +45,8 @@ def run():
         raise NotFoundPrompt("프롬프트 파일이 없습니다. [weather_agent]")
     
     with MCPServerAdapter(server_params) as mcp_tools:
-        logger.info("연결된 MCP 도구 목록:", [tool.name for tool in mcp_tools])
+        if verbose > 0:
+            logger.info("연결된 MCP 도구 목록:", [tool.name for tool in mcp_tools])
         chat_agent = Agent(**agent_prompts["agent"],
                            tools=mcp_tools,
                            llm=exaone_llm,
@@ -50,7 +56,7 @@ def run():
         crew = Crew(agents=[chat_agent], tasks=[chat_task], verbose=False)
         result = crew.kickoff()
         if isinstance(result, crewai.crews.crew_output.CrewOutput):
-            logger.info(f"\nAI 답변: {result}\n")
+            print(f"\nAI 답변: {result}\n")
         else:
             bot_reply = (
                     result.raw

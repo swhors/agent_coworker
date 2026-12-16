@@ -1,5 +1,5 @@
 from mcp.server.fastmcp import FastMCP
-from model.mcp_tool import MCPTool
+from model.function_module import FunctionModule
 from loguru import logger
 from threading import RLock
 
@@ -21,7 +21,7 @@ def load_tools(mcp_handle: FastMCP, tool_names_list, verbose=0):
     :param verbose: debug level
     :return: None
     """
-    tool: MCPTool
+    tool: FunctionModule
     if not tool_names_list:
         for tool_name in g_tool_list:
             logger.info(f"Loading tool {tool_name}")

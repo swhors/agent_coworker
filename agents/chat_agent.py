@@ -1,7 +1,8 @@
+import os
 import logging
 from mcp import StdioServerParameters
 from crewai_tools import MCPServerAdapter
-from agents.not_found_prompt import NotFoundPrompt
+from lib.exceptions.not_found_prompt import NotFoundPrompt
 from main import is_main_run
 from loguru import logger
 import re
@@ -15,8 +16,6 @@ g_configs = load_configs()
 local_interrupt = False
 logging.getLogger('crewai').setLevel(logging.ERROR)
 
-from mcp_tools.location import get_current_location_by_ip
-
 g_verbose = 0
 
 try:
@@ -24,14 +23,13 @@ try:
 except KeyError:
     mic_waiting_sec = 30
 
-sub_functions = {"위치": get_current_location_by_ip,
-                 "location": get_current_location_by_ip,
-                 "파일목록": get_current_location_by_ip,
-                 "file list": get_current_location_by_ip}
+
+def fint():
+    global local_interrupt
+    local_interrupt = True
 
 
-def run():
-    import os
+def run(verbose=0):
     __local_interrupt = False
     os.environ["CREWAI_TRACING_ENABLED"] = "false"
     os.environ["OTEL_SDK_DISABLED"] = "true"
@@ -51,7 +49,8 @@ def run():
     else:
         tool_llm = None
     chat_history = []
-    print("Starting crew...[Input exit to end conversation].]")
+    if verbose > 0:
+        logger.info("Starting crew...[Input exit to end conversation].]")
 
     with open("./prompts/chat_agent.yml") as fd:
         agent_prompts = yaml.safe_load(fd) or {}
@@ -67,12 +66,13 @@ def run():
             if user_input.lower() in ["exit", "quit"]:
                 break
             found_items = re.findall("@@(.*?)@@", user_input)
-
-            logger.info(f"found_items = {found_items}")
-            logger.info(f'user_input: {user_input}')
+            if verbose > 0:
+                logger.info(f"found_items = {found_items}")
+                logger.info(f'user_input: {user_input}')
             
             with MCPServerAdapter(server_params) as mcp_tools:
-                logger.info("등록된 MCP 도구:", [tool.name for tool in mcp_tools])
+                if verbose > 0:
+                    logger.info("등록된 MCP 도구:", [tool.name for tool in mcp_tools])
                 chat_agent = Agent(**agent_prompts['agent'],
                                    llm=exaone_llm,
                                    function_calling_llm=tool_llm,
@@ -88,7 +88,7 @@ def run():
                                               "user_input": user_input,
                                               "found_items": found_items,})
                 bot_reply = result.raw
-                logger.info(f"\nAI : {bot_reply}")
+                print(f"\nAI : {bot_reply}")
 
                 chat_history.append(f"I  : {user_input}")
                 chat_history.append(f"AI : {bot_reply}")

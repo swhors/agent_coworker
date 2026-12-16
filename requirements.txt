@@ -12,3 +12,7 @@ scipy
 numpy
 av<14.0.0
 pyyaml
+pymysql
+redis
+callable
+booktype

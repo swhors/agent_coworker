@@ -1,0 +1,14 @@
+loguru
+prompt_toolkit
+crewai
+crewai-tools[mcp]
+mcp
+requests
+psutil
+apscheduler
+faster-whisper
+sounddevice
+scipy
+numpy
+av<14.0.0
+pyyaml

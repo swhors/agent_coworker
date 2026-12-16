@@ -1,0 +1,34 @@
+{
+  "app": {
+    "verbose": 0,
+    "use_tool_llm": 1,
+    "use_mic": true,
+    "mic_waiting_time_sec": 20
+  },
+  "mcp": {
+    "server": {
+      "bind": "0.0.0.0",
+      "port": 8088,
+      "transport": "streamable-http"
+    },
+    "client": {"is_remote": 1,
+               "direct": {"command": "python",
+                          "args": ["mcp_main.py",
+                                   "-t",
+                                   "get_current_location,get_weather"]},
+               "remote": {"url": "http://localhost:8088/mcp",
+                          "transport": "streamable-http"}
+               }
+  },
+  "llm": {
+    "model": "ollama/exaone3.5-tools:7.8b.v01",
+    "base_url": "http://localhost:11434",
+    "context_window_size": 32768
+  },
+  "tool_llm": {
+    "model": "ollama/qwen2.5:7b",
+    "base_url": "http://localhost:11434",
+    "context_window_size": 32768
+  },
+  "openapi": {"data_portal":{"service_key": "@@@@@@@@"}}
+}

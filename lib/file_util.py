@@ -25,8 +25,6 @@ def get_file_tree(parent_path: str|None|Path, path: Path, allowed_exts=None, ver
         if verbose > 0:
             logger.info(f"parent_path = {parent_path} #0")
             logger.info(f"path        = {path}")
-        # if isinstance(parent_path, Path):
-        #     parent_path = str(parent_path)
         if not parent_path:
             parent_path = path
         else:

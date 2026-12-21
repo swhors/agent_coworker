@@ -3,14 +3,13 @@ check_tools.py
 
 1븐미디 mcp_tools에 새로운 기능이 추가되었는지 확인합니다.
 """
-import sys
 from loguru import logger
 from mcp.server.fastmcp import FastMCP
 from typing import cast, Any
 
 
 def check_tools(mcp_handle: FastMCP, verbose=0):
-    from mcp_tools import g_tool_list, rlock_tool_list
+    from mcp_tools import g_tool_list
     from lib.module import get_tools_v2
 
     cur_tool_list = get_tools_v2(verbose=verbose)

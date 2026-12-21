@@ -41,6 +41,8 @@ def file_to_text(media_file: str, verbose=1):
 
 
 def mic_to_text(waiting_sec=10, verbose=1):
+    _ = waiting_sec
+    
     if verbose == 0:
         import logging
         os.environ["CT2_VERBOSE"] = "-1"
@@ -68,7 +70,7 @@ def mic_to_text(waiting_sec=10, verbose=1):
 
 if __name__ == "__main__":
     import argparse
-    verbose = 1
+    _verbose = 1
     parser = argparse.ArgumentParser()
     parser.add_argument("-d", "--data", dest="in_data_type", help="input data type, [file/mic]", default="file", type=str)
     parser.add_argument("-f", "--file", dest="file_name", help="input voice file name", action="store", type=str)
@@ -78,10 +80,10 @@ if __name__ == "__main__":
     if args.in_data_type == "file":
         if args.file_name is None:
             raise Exception("Please input file name")
-        full_text = file_to_text(media_file=args.file_name, verbose=verbose)
+        full_text = file_to_text(media_file=args.file_name, verbose=_verbose)
         print(full_text)
     elif args.in_data_type == "mic":
-        full_text = mic_to_text(waiting_sec=int(args.waiting_sec), verbose=verbose)
+        full_text = mic_to_text(waiting_sec=int(args.waiting_sec), verbose=_verbose)
         print(full_text)
     else:
         raise Exception("Input data type is missing.")

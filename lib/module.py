@@ -1,8 +1,7 @@
+import os
 import importlib
 import inspect
 import pkgutil
-
-from agents import weather_agent
 from model.function_module import FunctionModule
 from loguru import logger
 
@@ -191,9 +190,8 @@ def print_agent_list(agents) -> None:
 
 
 if __name__ == "__main__":
-    import os
     print(os.getcwd())
     # tools = get_tools_v2(verbose=0)
     # print(tools)
-    agents = get_agents(verbose=1)
-    print(agents)
+    _agents = get_agents(verbose=1)
+    print(_agents)

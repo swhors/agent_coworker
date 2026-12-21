@@ -84,8 +84,8 @@ def get_simultaneous_input(
                         sys.stdout.flush()
 
                         audio_np = np.concatenate(recorded_chunks, axis=0)
-                        audio_int16 = np.int16(audio_np * 32767)
-
+                        audio_int16 = (audio_np * 32767).astype(np.int16)
+                        
                         with tempfile.NamedTemporaryFile(suffix=".wav", delete=True) as tmp:
                             write(tmp.name, fs, audio_int16)
                             segments, _ = stt_model.transcribe(
@@ -97,7 +97,7 @@ def get_simultaneous_input(
                             transcribed = " ".join(s.text.strip() for s in segments).strip()
 
                         if transcribed:
-                            print(f"🗣️  인식된 음성: {transcribed}")
+                            print(f"인식된 음성: {transcribed}")
                             result_queue.put(("voice", transcribed))
                         else:
                             # 잡음이었다면 다시 대기하도록 빈 값 반환

@@ -107,6 +107,7 @@ def get_bus_schedules(dep_term_code: str,
     :param verbose: 디거깅 출력 유무 플래그
     :return: bus_schedules, list[dict]
     """
+    _ = verbose
     # 출발/도착 터미널 ID로 시간표 및 요금 조회
     schedule_url = "http://apis.data.go.kr/1613000/SuburbsBusInfo/GetStrtpntAlocFndSuberbsBusInfo"
     schedule_params = {
@@ -161,10 +162,10 @@ def search_bus_schedules(dep_city_name: str,
                                arr_city_name=arr_city_name,
                                service_key=_service_key,
                                verbose=verbose)
-    if not dep_term_name or not arr_term_name:
+    if not dep_term_name or not arr_term_name or not city_codes:
         raise Exception("더미널 이름 정보가 없습니다. [" + dep_term_name + " -> " + arr_term_name + "]")
     if verbose > 0:
-        logger.info(f'city_codes: {city_codes}, {type(city_codes)}')
+        logger.info(f'city_codes: {city_codes}, {type(city_codes).__name__}')
         logger.info(f'city_codes: {city_codes.keys()}')
     keys = list(city_codes.keys())
     dep_city_name = str(keys[0])
@@ -177,8 +178,9 @@ def search_bus_schedules(dep_city_name: str,
                                    term_name=dep_term_name,
                                    service_key=_service_key,
                                    verbose=verbose)
-    if dep_term_codes is None or len(dep_term_codes) == 0:
+    if not dep_term_codes:
         raise Exception("출발 터미널 정보가 없습니다. [" + dep_city_name + "." + dep_term_name + "]")
+
     if verbose > 0:
         logger.info(f'dep_term_codes: {dep_term_codes}')
 
@@ -186,8 +188,9 @@ def search_bus_schedules(dep_city_name: str,
                                    term_name=arr_term_name,
                                    service_key=_service_key,
                                    verbose=verbose)
-    if arr_term_codes is None or len(arr_term_codes) == 0:
+    if not arr_term_codes:
         raise Exception("도착 터미널 정보가 없습니다. [" + arr_city_name + "." + arr_term_name + "]")
+
     if verbose > 0:
         logger.info(f'arr_term_codes: {arr_term_codes}')
 
@@ -200,22 +203,22 @@ def search_bus_schedules(dep_city_name: str,
             arr_term_code = arr_term_codes[arr_term_name]
             if verbose > 0:
                 logger.info(f'codes: {dep_term_code} => {arr_term_code}')
-            _schedules = get_bus_schedules(dep_term_code=dep_term_code,
-                                           arr_term_code=arr_term_code,
-                                           start_dt=start_dt,
-                                           service_key=_service_key,
-                                           verbose=verbose)
-            all_schedules.append({"departure": dep_term_name, "arrival": arr_term_name, "schedules":_schedules})
+            schedules = get_bus_schedules(dep_term_code=dep_term_code,
+                                          arr_term_code=arr_term_code,
+                                          start_dt=start_dt,
+                                          service_key=_service_key,
+                                          verbose=verbose)
+            all_schedules.append({"departure": dep_term_name, "arrival": arr_term_name, "schedules":schedules})
     return all_schedules
 
 
 if __name__ == "__main__":
-    dep_city_name = "경기도"
-    arr_city_name = "강원도"
-    dep_term_name = "인덕원"
-    arr_term_name = "강릉"
-    start_dt = "20261209"
-    verbose = 1
+    _dep_city_name = "경기도"
+    _arr_city_name = "강원도"
+    _dep_term_name = "인덕원"
+    _arr_term_name = "강릉"
+    _start_dt = "20261209"
+    _verbose = 1
 
     import argparse
 
@@ -231,27 +234,27 @@ if __name__ == "__main__":
     if "." not in args.depart or "." not in args.arrival:
         raise Exception("터미널 정보는 [도시명].[터미널] 형태이어야 합니다.")
 
-    dep_city_name, dep_term_name = args.depart.split(".")
-    arr_city_name, arr_term_name = args.arrival.split(".")
+    _dep_city_name, _dep_term_name = args.depart.split(".")
+    _arr_city_name, _arr_term_name = args.arrival.split(".")
 
     if args.date is not None and is_valid_date(args.date) == False:
         raise Exception("시간 정보가 틀립니다. 시간 정보는 \"YYYYMMDD\"과 같아야 합니다. ")
     if args.date is None:
-        start_dt = datetime.today().strftime("%Y%m%d")
+        _start_dt = datetime.today().strftime("%Y%m%d")
     else:
-        start_dt = args.date
+        _start_dt = args.date
 
-    all_schedules = search_bus_schedules(dep_city_name=dep_city_name,
-                                         dep_term_name=dep_term_name,
-                                         arr_city_name=arr_city_name,
-                                         arr_term_name=arr_term_name,
-                                         start_dt=start_dt,
-                                         verbose=verbose)
-    if len(all_schedules) == 0:
-        logger.info(f'Have no bus schedules for {dep_term_name}->{arr_term_name}.')
+    _all_schedules = search_bus_schedules(dep_city_name=_dep_city_name,
+                                          dep_term_name=_dep_term_name,
+                                          arr_city_name=_arr_city_name,
+                                          arr_term_name=_arr_term_name,
+                                          start_dt=_start_dt,
+                                          verbose=_verbose)
+    if not _all_schedules:
+        logger.info(f'Have no bus schedules for {_dep_term_name}->{_arr_term_name}.')
     else:
-        logger.info(f"Schedules for {dep_term_name}->{arr_term_name}:")
-        for schedules in all_schedules:
-            logger.info(str(schedules["departure"] + " --> " + schedules["arrival"]))
-            for schedule in schedules["schedules"]:
-                logger.info(schedule)
+        logger.info(f"Schedules for {_dep_term_name}->{_arr_term_name}:")
+        for _schedules in _all_schedules:
+            logger.info(str(_schedules["departure"] + " --> " + _schedules["arrival"]))
+            for _schedule in _schedules["schedules"]:
+                logger.info(_schedule)

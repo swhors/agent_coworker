@@ -13,8 +13,6 @@ def subscribe_mes(call_back_func: Callable,
                   password: str,
                   channel_name: str,
                   verbose=0) -> None:
-    
-    # noinspection PyArgumentList,PyTypeChecker
     with closing(redis.Redis(host=host,
                              port=port,
                              db=db,
